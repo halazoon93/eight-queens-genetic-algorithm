@@ -126,3 +126,51 @@ def test_reproducibility() -> None:
     )
 
     assert first_result == second_result
+
+
+def test_skips_attempts_without_valid_solution(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify attempts without a valid solution are skipped."""
+
+    config = GAConfig(board_size=4, seed=42)
+
+    monkeypatch.setattr(
+        "queens_ga.solver.genetic_algorithm",
+        lambda _: (None, 0),
+    )
+
+    solutions = find_multiple_solutions(
+        config,
+        solution_count=1,
+        max_attempts=2,
+    )
+
+    assert solutions == []
+
+
+def test_skips_duplicate_solutions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify duplicate solutions are not added twice."""
+
+    config = GAConfig(board_size=4, seed=42)
+    solution = [1, 3, 0, 2]
+
+    attempts = iter([
+        (solution, 5),
+        (solution.copy(), 6),
+    ])
+
+    monkeypatch.setattr(
+        "queens_ga.solver.genetic_algorithm",
+        lambda _: next(attempts),
+    )
+
+    solutions = find_multiple_solutions(
+        config,
+        solution_count=2,
+        max_attempts=2,
+    )
+
+    assert solutions == [(solution, 5)]

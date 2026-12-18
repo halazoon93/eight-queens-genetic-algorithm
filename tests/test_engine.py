@@ -76,11 +76,7 @@ def test_tournament_selection() -> None:
     rng = random.Random(42)
     population = create_population(config, rng)
 
-    selected = tournament_selection(
-        population,
-        config,
-        rng,
-    )
+    selected = tournament_selection(population, config, rng)
 
     assert selected in population
     assert len(selected) == config.board_size
@@ -130,6 +126,33 @@ def test_crossover_without_operation() -> None:
     assert child_two is not parent_two
 
 
+def test_crossover_single_position() -> None:
+    """Verify crossover handles a single-position chromosome."""
+
+    config = GAConfig(
+        board_size=1,
+        population_size=2,
+        elite_count=1,
+        tournament_size=2,
+    )
+    rng = random.Random(42)
+
+    parent_one = [0]
+    parent_two = [0]
+
+    child_one, child_two = crossover(
+        parent_one,
+        parent_two,
+        config,
+        rng,
+    )
+
+    assert child_one == parent_one
+    assert child_two == parent_two
+    assert child_one is not parent_one
+    assert child_two is not parent_two
+
+
 def test_mutation_preserves_valid_chromosome() -> None:
     """Verify mutation preserves chromosome validity."""
 
@@ -152,6 +175,25 @@ def test_mutation_without_operation() -> None:
     rng = random.Random(42)
 
     chromosome = [0, 1, 2, 3, 4, 5, 6, 7]
+
+    mutated = mutate(chromosome, config, rng)
+
+    assert mutated == chromosome
+    assert mutated is not chromosome
+
+
+def test_mutation_single_position() -> None:
+    """Verify mutation handles a single-position chromosome."""
+
+    config = GAConfig(
+        board_size=1,
+        population_size=2,
+        elite_count=1,
+        tournament_size=2,
+    )
+    rng = random.Random(42)
+
+    chromosome = [0]
 
     mutated = mutate(chromosome, config, rng)
 

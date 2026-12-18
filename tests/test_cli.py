@@ -74,10 +74,7 @@ def test_main_runs_successfully(
 ) -> None:
     """Verify the main function displays a valid solution."""
 
-    monkeypatch.setattr(
-        "sys.argv",
-        ["queens_ga", "--seed", "42"],
-    )
+    monkeypatch.setattr("sys.argv", ["queens_ga", "--seed", "42"])
 
     main()
 
@@ -97,11 +94,7 @@ def test_main_finds_multiple_solutions(
 
     monkeypatch.setattr(
         "sys.argv",
-        [
-            "queens_ga",
-            "--solutions", "3",
-            "--seed", "42",
-        ],
+        ["queens_ga", "--solutions", "3", "--seed", "42"],
     )
 
     main()
@@ -113,6 +106,118 @@ def test_main_finds_multiple_solutions(
     assert "Solution 2" in output
     assert "Solution 3" in output
     assert "Total solutions found: 3" in output
+
+
+def test_main_reports_no_single_solution(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Verify the CLI handles an unsuccessful single search."""
+
+    monkeypatch.setattr("sys.argv", ["queens_ga"])
+    monkeypatch.setattr(
+        "queens_ga.__main__.genetic_algorithm",
+        lambda config: (None, config.max_generations),
+    )
+
+    main()
+
+    output = capsys.readouterr().out
+
+    assert "No solution was found." in output
+    assert "N-Queens Genetic Algorithm" not in output
+
+
+def test_main_reports_no_multiple_solutions(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Verify the CLI handles an unsuccessful multiple search."""
+
+    monkeypatch.setattr(
+        "sys.argv",
+        ["queens_ga", "--solutions", "2"],
+    )
+    monkeypatch.setattr(
+        "queens_ga.__main__.find_multiple_solutions",
+        lambda config, solution_count, max_attempts: [],
+    )
+
+    main()
+
+    output = capsys.readouterr().out
+
+    assert "Requested solutions: 2" in output
+    assert "No solution was found." in output
+
+
+def test_main_reports_incomplete_solution(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Verify the CLI reports a solution with incomplete fitness."""
+
+    monkeypatch.setattr("sys.argv", ["queens_ga", "--size", "4"])
+    monkeypatch.setattr(
+        "queens_ga.__main__.genetic_algorithm",
+        lambda config: ([0, 1, 2, 3], 10),
+    )
+
+    main()
+
+    output = capsys.readouterr().out
+
+    assert "Status: No complete solution found." in output
+
+
+def test_main_reports_fewer_solutions_than_requested(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Verify the CLI reports when fewer solutions are found."""
+
+    monkeypatch.setattr(
+        "sys.argv",
+        ["queens_ga", "--solutions", "3", "--max-attempts", "5"],
+    )
+    monkeypatch.setattr(
+        "queens_ga.__main__.find_multiple_solutions",
+        lambda config, solution_count, max_attempts: [
+            ([1, 3, 0, 2], 5)
+        ],
+    )
+
+    main()
+
+    output = capsys.readouterr().out
+
+    assert "Maximum attempts: 5" in output
+    assert "Total solutions found: 1" in output
+    assert "The requested number of distinct solutions" in output
+
+
+def test_main_uses_default_max_attempts_display(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Verify the default attempt limit is displayed."""
+
+    monkeypatch.setattr(
+        "sys.argv",
+        ["queens_ga", "--solutions", "2"],
+    )
+    monkeypatch.setattr(
+        "queens_ga.__main__.find_multiple_solutions",
+        lambda config, solution_count, max_attempts: [
+            ([1, 3, 0, 2], 5)
+        ],
+    )
+
+    main()
+
+    output = capsys.readouterr().out
+
+    assert "Maximum attempts: 40" in output
 
 
 def test_main_runs_benchmark_and_exports_csv(
@@ -188,10 +293,7 @@ def test_main_rejects_invalid_search_arguments(
 ) -> None:
     """Verify invalid solution search arguments are rejected."""
 
-    monkeypatch.setattr(
-        "sys.argv",
-        ["queens_ga", *arguments],
-    )
+    monkeypatch.setattr("sys.argv", ["queens_ga", *arguments])
 
     with pytest.raises(SystemExit) as error:
         main()
@@ -215,10 +317,7 @@ def test_main_rejects_invalid_benchmark_arguments(
 ) -> None:
     """Verify invalid benchmark argument combinations are rejected."""
 
-    monkeypatch.setattr(
-        "sys.argv",
-        ["queens_ga", *arguments],
-    )
+    monkeypatch.setattr("sys.argv", ["queens_ga", *arguments])
 
     with pytest.raises(SystemExit) as error:
         main()
@@ -231,10 +330,7 @@ def test_main_rejects_invalid_configuration(
 ) -> None:
     """Verify the main function rejects invalid configuration."""
 
-    monkeypatch.setattr(
-        "sys.argv",
-        ["queens_ga", "--size", "3"],
-    )
+    monkeypatch.setattr("sys.argv", ["queens_ga", "--size", "3"])
 
     with pytest.raises(SystemExit) as error:
         main()
